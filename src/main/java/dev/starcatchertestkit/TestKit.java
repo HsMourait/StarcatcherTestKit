@@ -3,14 +3,17 @@ package dev.starcatchertestkit;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wdiscute.starcatcher.SCTags;
+import com.wdiscute.starcatcher.fish.FishProperties;
+import com.wdiscute.starcatcher.registry.SCDataAttachments;
+import com.wdiscute.starcatcher.data.network.CBFishingStartedPayload;
+import com.wdiscute.utils.MaybeStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.wdiscute.starcatcher.bobentity.FishingBobEntity;
 import com.wdiscute.starcatcher.Starcatcher;
 import com.wdiscute.starcatcher.fish.FishApi;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,14 +60,14 @@ public final class TestKit {
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        var root = literal("sctk").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
+        var root = literal("sctk").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         root.then(literal("rod").then(argument("item", IdentifierArgument.id())
-                .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> SuggestionContext.suggestResource(
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                         BuiltInRegistries.ITEM.stream().filter(i -> i.builtInRegistryHolder().is(SCTags.RODS))
-                                .map(BuiltInRegistries.ITEM::getKey), builder)))
+                                .map(BuiltInRegistries.ITEM::getKey), builder))
                 .executes(TestKit::rod)));
         for (String action : new String[]{"next", "lock", "play"}) {
-            root.then(literal(action).then(argument("fish", ResourceArgument.resource(Starcatcher.FISH_REGISTRY_KEY))
+            root.then(literal(action).then(argument("fish", ResourceArgument.resource(event.getBuildContext(), Starcatcher.FISH_REGISTRY_KEY))
                     .executes(ctx -> fish(ctx, action))));
         }
         root.then(literal("clear").executes(ctx -> {
@@ -103,7 +106,44 @@ public final class TestKit {
         if (fish == null) return fail(ctx.getSource(), "unknown_fish=" + id);
         if (action.equals("play")) {
             if (!player.getMainHandItem().is(SCTags.RODS)) return fail(ctx.getSource(), "hold_rod_in_main_hand");
-            if (FishApi.isInMinigame(player)) return fail(ctx.getSource(), "already_playing");
+            if (!HAS_MINIGAME_API) return legacyPlay(ctx.getSource(), player, fish, id);
+            return ModernGame.start(ctx.getSource(), player, fish, id);
+        }
+        PLANS.set(player.getUUID(), id, action.equals("lock"));
+        return report(player, "plan=" + action + " fish=" + id);
+    }
+
+    private static final boolean HAS_MINIGAME_API = hasMinigameApi();
+
+    private static boolean hasMinigameApi() {
+        try {
+            FishApi.class.getMethod("isInMinigame", ServerPlayer.class);
+            return true;
+        } catch (NoSuchMethodException legacy) {
+            return false;
+        }
+    }
+
+    // SC3 and SC4 open the game with a packet. A real cast would receive
+    // the result, so refuse to start while the player has a bobber.
+    private static int legacyPlay(CommandSourceStack source, ServerPlayer player, FishProperties fish, Identifier id) {
+        if (!SCDataAttachments.get(player, SCDataAttachments.FISHING_BOB).isEmpty())
+            return fail(source, "reel_in_first");
+        try {
+            var packet = CBFishingStartedPayload.class
+                    .getConstructor(FishProperties.class, MaybeStack.class, MaybeStack.class)
+                    .newInstance(fish, MaybeStack.EMPTY, new MaybeStack(player.getMainHandItem()));
+            PacketDistributor.sendToPlayer(player, packet);
+            return report(player, "play=" + id + " result=unavailable");
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            return fail(source, "unsupported_minigame");
+        }
+    }
+
+    // Keep all references to MinigameResult out of classes loaded on SC3/4.
+    private static final class ModernGame {
+        static int start(CommandSourceStack source, ServerPlayer player, FishProperties fish, Identifier id) {
+            if (FishApi.isInMinigame(player)) return fail(source, "already_playing");
             var run = java.util.UUID.randomUUID();
             LOGGER.info("SCTK_TEST start={} fish={}", run, id);
             FishApi.startMinigame(player, fish, java.util.List.of(), result -> {
@@ -114,8 +154,6 @@ public final class TestKit {
             });
             return report(player, "play=" + id + " run=" + run);
         }
-        PLANS.set(player.getUUID(), id, action.equals("lock"));
-        return report(player, "plan=" + action + " fish=" + id);
     }
 
     private static int environment(CommandSourceStack source, String preset) {
