@@ -39,13 +39,13 @@ public final class ClientTools {
             pending = () -> FishingGuideScreen.open(BlockPos.ZERO, null);
             return 1;
         }));
-        root.then(literal("settings").executes(ctx -> open(new SettingsScreen(null))));
+        root.then(literal("settings").executes(ctx -> open(new SettingsScreen())));
         root.then(literal("fish").then(argument("fish", ResourceArgument.resource(Starcatcher.FISH_REGISTRY_KEY))
                 .executes(ctx -> {
                     var id = ResourceArgument.getResource(ctx, "fish", Starcatcher.FISH_REGISTRY_KEY).key().identifier();
                     var fish = FishApi.getRegistry(Minecraft.getInstance().level).getValue(id);
                     if (fish == null) return error("unknown_fish=" + id);
-                    return open(new IsolatedFPScreen(fish, null, false));
+                    return open(new IsolatedFPScreen(fish, null));
                 })));
         if (ModList.get().isLoaded("autofishs")) {
             root.then(literal("afs")
