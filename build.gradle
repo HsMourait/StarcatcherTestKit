@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+group = 'dev.starcatchertestkit'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+neoForge {
+    version = '26.4.1.5-beta'
+    runs {
+        client { client() }
+    }
+    mods { starcatcher_test_kit { sourceSet(sourceSets.main) } }
+}
+
+def scVersion = providers.gradleProperty("starcatcher_version").getOrElse("6.2")
+def host = "maven.modrinth:starcatcher:${scVersion}-NEOFORGE-26.4.1"
+configurations { hostArchive { transitive = false } }
+def hostUtils = tasks.register('extractHostUtils', Sync) {
+    from({ zipTree(configurations.hostArchive.singleFile) }) {
+        include 'META-INF/jarjar/wdUtils*.jar'
+    }
+    into layout.buildDirectory.dir('host-compile')
+}
+
+dependencies {
+    implementation host
+    hostArchive host
+    compileOnly files(hostUtils).asFileTree.matching { include '**/*.jar' }
+    runtimeOnly fileTree('libs') { include '*.jar' }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+processResources {
+    inputs.property 'modVersion', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand modVersion: project.version }
+}
+jar {
+    archiveClassifier = "mc26.4.1-neoforge-sc${scVersion}"
+    from("LICENSE") { into "META-INF" }
+}

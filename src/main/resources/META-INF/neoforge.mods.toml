@@ -1,0 +1,23 @@
+license="CC0-1.0"
+
+[[mods]]
+modId="starcatcher_test_kit"
+version="${modVersion}"
+displayName="Starcatcher Test Kit"
+description="Reproducible fishing scenarios and screen shortcuts for Starcatcher developers."
+
+[[dependencies.starcatcher_test_kit]]
+modId="minecraft"
+type="required"
+versionRange="[26.4.1]"
+
+[[dependencies.starcatcher_test_kit]]
+modId="neoforge"
+type="required"
+versionRange="[26.4.1.5-beta,)"
+
+[[dependencies.starcatcher_test_kit]]
+modId="starcatcher"
+type="required"
+versionRange="[6.2-NEOFORGE-26.4.1],[6.4-NEOFORGE-26.4.1]"
+ordering="AFTER"
