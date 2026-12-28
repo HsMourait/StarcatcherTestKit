@@ -4,7 +4,7 @@ Starcatcher Test Kit 是为捕星者和钓鱼辅助模组提供可重复钓鱼�
 
 ## 安装与权限
 
-- 使用 **Minecraft 26.4.1**、**NeoForge 26.4.1.5-beta 或更高的 26.4.1 构建**，以及 **Starcatcher 6.2 或 6.4**。选择文件名以对应的 `sc6.2.jar` 或 `sc6.4.jar` 结尾的工具包，只安装一份。
+- 本分支适用于 **Minecraft 26.1.2**、**NeoForge 26.1.2.130 或同一游戏版本的更新构建**，以及 **Starcatcher 3.x 至 6.x**。选择文件名以 `mc26.1.2-neoforge-sc3-6.jar` 结尾的工具包，只安装一份。
 - 先安装捕星者及其前置，再将工具包 JAR 放入 `mods/`。在多人测试环境中，客户端和服务端都要安装。AutoFishS 为可选联动。
 - 单人世界请开启命令。服务端命令 `/sctk` 所需权限与原版 `/weather` 相同。客户端命令 `/sctkview` 用于打开界面和查看状态。
 
@@ -14,7 +14,10 @@ Starcatcher Test Kit 是为捕星者和钓鱼辅助模组提供可重复钓鱼�
 
 **只玩小游戏**
 
-运行 `/sctk play starcatcher:stonefish` 即可开始。结束后，聊天栏会显示本次运行编号、完成情况、命中次数和是否完美捕获。这个命令不会消耗已指定的下一条鱼。
+运行 `/sctk play starcatcher:stonefish` 即可开始。这个命令不会消耗已指定的下一条鱼。
+
+- **捕星者 5、6** 会在聊天栏显示运行编号、完成情况、命中次数和是否完美捕获。
+- **捕星者 3、4** 请先收起已抛出的鱼漂。独立小游戏没有服务端结果回调，聊天栏会提示 `result=unavailable`。要获得实际渔获，请使用下面的抛竿流程。
 
 **从抛竿开始**
 
@@ -60,7 +63,7 @@ Starcatcher Test Kit 是为捕星者和钓鱼辅助模组提供可重复钓鱼�
 
 ## 构建与检查
 
-使用 JDK 25，在项目根目录运行 `./gradlew build`，Windows 下使用 `.\gradlew.bat build`。默认构建捕星者 6.2 版本，构建 6.4 版本时追加 `"-Pstarcatcher_version=6.4"`。JAR 位于 `build/libs/`。
+使用 JDK 25，在项目根目录运行 `./gradlew build`，Windows 下使用 `.\gradlew.bat build`。构建产物位于 `build/libs/`。
 
 [脚本使用说明](tools/README.md)介绍如何从日志检查小游戏结果、从截图检查 AutoFishS 状态面板。
 
