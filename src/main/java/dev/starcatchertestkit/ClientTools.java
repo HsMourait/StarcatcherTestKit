@@ -2,6 +2,7 @@ package dev.starcatchertestkit;
 
 import com.wdiscute.starcatcher.Starcatcher;
 import com.wdiscute.starcatcher.fish.FishApi;
+import com.wdiscute.starcatcher.fish.FishProperties;
 import com.wdiscute.starcatcher.guide.FishingGuideScreen;
 import com.wdiscute.starcatcher.guide.IsolatedFPScreen;
 import com.wdiscute.starcatcher.guide.SettingsScreen;
@@ -39,13 +40,13 @@ public final class ClientTools {
             pending = () -> FishingGuideScreen.open(BlockPos.ZERO, null);
             return 1;
         }));
-        root.then(literal("settings").executes(ctx -> open(new SettingsScreen(null))));
+        root.then(literal("settings").executes(ctx -> openHostScreen(null)));
         root.then(literal("fish").then(argument("fish", ResourceArgument.resource(Starcatcher.FISH_REGISTRY_KEY))
                 .executes(ctx -> {
                     var id = ResourceArgument.getResource(ctx, "fish", Starcatcher.FISH_REGISTRY_KEY).key().identifier();
                     var fish = FishApi.getRegistry(Minecraft.getInstance().level).getValue(id);
                     if (fish == null) return error("unknown_fish=" + id);
-                    return open(new IsolatedFPScreen(fish, null, false));
+                    return openHostScreen(fish);
                 })));
         if (ModList.get().isLoaded("autofishs")) {
             root.then(literal("afs")
@@ -59,6 +60,24 @@ public final class ClientTools {
                     })));
         }
         event.getDispatcher().register(root);
+    }
+
+    // SC6 added a parent to settings and a flag to the isolated fish page.
+    private static int openHostScreen(FishProperties fish) {
+        try {
+            try {
+                return open(fish != null
+                        ? IsolatedFPScreen.class.getConstructor(FishProperties.class, Screen.class, boolean.class)
+                                .newInstance(fish, null, false)
+                        : SettingsScreen.class.getConstructor(Screen.class).newInstance((Screen) null));
+            } catch (NoSuchMethodException older) {
+                return open(fish != null
+                        ? IsolatedFPScreen.class.getConstructor(FishProperties.class, Screen.class).newInstance(fish, null)
+                        : SettingsScreen.class.getConstructor().newInstance());
+            }
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            return error("unsupported_screen=" + (fish == null ? "settings" : "fish"));
+        }
     }
 
     private static int openAssist(String name) {

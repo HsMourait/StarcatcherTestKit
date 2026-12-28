@@ -2,7 +2,7 @@
 
 在仓库根目录用 PowerShell 运行脚本。脚本读取已有的日志或截图，检查不通过时抛出错误。
 
-使用开发客户端时，在项目根目录运行 `./gradlew runClient`（Windows 使用 `.\gradlew.bat runClient`）。默认加载捕星者 6.2，使用 6.4 时追加 `"-Pstarcatcher_version=6.4"`。要同时加载 AutoFishS，可将匹配的 JAR 放入 `libs/`。
+使用开发客户端时，在项目根目录运行 `./gradlew runClient`（Windows 使用 `.\gradlew.bat runClient`）。默认加载捕星者 6.4。要切换开发客户端的捕星者版本，可在 `runClient` 后追加 `"-Pstarcatcher_version=6.2"`。该参数只切换运行依赖。要同时加载 AutoFishS，可将匹配的 JAR 放入 `libs/`。
 
 ## 从日志检查小游戏结果
 

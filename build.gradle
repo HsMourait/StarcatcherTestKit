@@ -20,8 +20,9 @@ neoForge {
     mods { starcatcher_test_kit { sourceSet(sourceSets.main) } }
 }
 
-def scVersion = providers.gradleProperty("starcatcher_version").getOrElse("6.2")
-def host = "maven.modrinth:starcatcher:${scVersion}-NEOFORGE-26.4.1"
+def scVersion = providers.gradleProperty("starcatcher_version").getOrElse("6.4")
+def runtimeHost = "maven.modrinth:starcatcher:${scVersion}-NEOFORGE-26.4.1"
+def host = "maven.modrinth:starcatcher:6.4-NEOFORGE-26.4.1"
 configurations { hostArchive { transitive = false } }
 def hostUtils = tasks.register('extractHostUtils', Sync) {
     from({ zipTree(configurations.hostArchive.singleFile) }) {
@@ -31,7 +32,8 @@ def hostUtils = tasks.register('extractHostUtils', Sync) {
 }
 
 dependencies {
-    implementation host
+    compileOnly host
+    runtimeOnly runtimeHost
     hostArchive host
     compileOnly files(hostUtils).asFileTree.matching { include '**/*.jar' }
     runtimeOnly fileTree('libs') { include '*.jar' }
@@ -45,6 +47,6 @@ processResources {
     filesMatching('META-INF/neoforge.mods.toml') { expand modVersion: project.version }
 }
 jar {
-    archiveClassifier = "mc26.4.1-neoforge-sc${scVersion}"
+    archiveClassifier = "mc26.4.1-neoforge-sc5-6"
     from("LICENSE") { into "META-INF" }
 }
